@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TypeMaster - Typing Practice</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        accent: '#ec4899',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background 1s ease;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6, #ec4899, #f43f5e);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+        }
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .typing-char.correct { color: #10b981; }
+        .typing-char.incorrect { color: #ef4444; background-color: #fee2e2; }
+        .typing-char.current { background-color: #bfdbfe; animation: pulse 1s infinite; }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen">
+    <div id="app" class="min-h-screen">
+        <!-- Login Screen -->
+        <div id="login-screen" class="flex items-center justify-center p-4 min-h-screen">
+            <div class="w-full max-w-md bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl p-8">
+                <div class="text-center mb-8">
+                    <div class="text-6xl mb-4">⌨️</div>
+                    <h1 class="text-3xl font-bold text-gray-800">Welcome to TypeMaster</h1>
+                    <p class="text-gray-600 mt-2">Improve your typing skills with fun!</p>
+                </div>
+                
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                        <input 
+                            id="email-input" 
+                            type="email" 
+                            placeholder="your@email.com" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                        >
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nickname</label>
+                        <input 
+                            id="nickname-input" 
+                            type="text" 
+                            placeholder="Choose a nickname" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                        >
+                        <p id="nickname-error" class="text-red-500 text-sm mt-1 hidden"></p>
+                    </div>
+                    
+                    <button 
+                        id="sign-in-btn" 
+                        class="w-full bg-primary hover:bg-indigo-600 text-white font-semibold py-3 px-4 rounded-lg transition duration-300 flex items-center justify-center"
+                    >
+                        <i class="fas fa-user mr-2"></i> Sign In
+                    </button>
+                    
+                    <div class="relative my-6">
+                        <div class="absolute inset-0 flex items-center">
+                            <div class="w-full border-t border-gray-300"></div>
+                        </div>
+                        <div class="relative flex justify-center text-sm">
+                            <span class="px-2 bg-white text-gray-500">Or</span>
+                        </div>
+                    </div>
+                    
+                    <button 
+                        id="guest-btn" 
+                        class="w-full border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-3 px-4 rounded-lg transition duration-300 flex items-center justify-center"
+                    >
+                        <i class="fas fa-play mr-2"></i> Continue as Guest
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Menu -->
+        <div id="main-menu" class="hidden p-6 min-h-screen">
+            <div class="max-w-4xl mx-auto">
+                <header class="flex justify-between items-center py-6">
+                    <div class="flex items-center space-x-3">
+                        <div class="text-4xl">⌨️</div>
+                        <h1 class="text-3xl font-bold text-white">TypeMaster</h1>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button id="leaderboard-btn" class="bg-white/20 hover:bg-white/30 text-white p-3 rounded-full backdrop-blur-sm transition">
+                            <i class="fas fa-trophy text-xl"></i>
+                        </button>
+                        <button id="settings-btn" class="bg-white/20 hover:bg-white/30 text-white p-3 rounded-full backdrop-blur-sm transition">
+                            <i class="fas fa-cog text-xl"></i>
+                        </button>
+                    </div>
+                </header>
+                
+                <div class="mt-12 text-center">
+                    <h2 class="text-4xl font-bold mb-3 text-white">Hello, <span id="user-nickname">User</span>!</h2>
+                    <p class="text-white/90 text-xl mb-12">Ready to improve your typing skills?</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto">
+                        <div id="learn-btn" class="card-hover bg-white/90 backdrop-blur-sm rounded-2xl p-8 cursor-pointer">
+                            <div class="flex justify-center mb-6">
+                                <div class="bg-blue-100 p-5 rounded-full">
+                                    <i class="fas fa-play text-3xl text-blue-600"></i>
+                                </div>
+                            </div>
+                            <h3 class="text-2xl font-bold mb-3">Learn Fast Typing</h3>
+                            <p class="text-gray-600">Level-based typing practice</p>
+                        </div>
+                        
+                        <div id="test-btn" class="card-hover bg-white/90 backdrop-blur-sm rounded-2xl p-8 cursor-pointer">
+                            <div class="flex justify-center mb-6">
+                                <div class="bg-green-100 p-5 rounded-full">
+                                    <i class="fas fa-clock text-3xl text-green-600"></i>
+                                </div>
+                            </div>
+                            <h3 class="text-2xl font-bold mb-3">Typing Test</h3>
+                            <p class="text-gray-600">Measure your speed and accuracy</p>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-16">
+                        <h3 class="text-2xl font-bold mb-6 text-white">Your Progress</h3>
+                        <div class="flex justify-center space-x-6">
+                            <div class="bg-white/20 backdrop-blur-sm py-4 px-8 rounded-xl flex items-center">
+                                <i class="fas fa-star text-yellow-300 mr-2"></i>
+                                <span class="text-white font-semibold">Level <span id="current-level">1</span></span>
+                            </div>
+                            <div class="bg-white/20 backdrop-blur-sm py-4 px-8 rounded-xl flex items-center">
+                                <i class="fas fa-fire text-orange-400 mr-2"></i>
+                                <span class="text-white font-semibold">Streak: <span id="streak-count">0</span> days</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Age Selection -->
+        <div id="age-selection" class="hidden flex items-center justify-center p-6 min-h-screen">
+            <div class="w-full max-w-3xl bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl p-8">
+                <div class="text-center mb-10">
+                    <div class="text-6xl mb-4">👥</div>
+                    <h1 class="text-3xl font-bold text-gray-800">Select Your Age Group</h1>
+                    <p class="text-gray-600 mt-2">We'll customize the typing test for your skill level</p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div id="child-group" class="card-hover bg-white rounded-2xl p-6 cursor-pointer border border-gray-200">
+                        <div class="text-center">
+                            <i class="fas fa-child text-5xl text-blue-500 mb-4"></i>
+                            <h3 class="text-2xl font-bold mb-2">Kids (6-12)</h3>
+                            <p class="text-gray-600">Simple words and short sentences</p>
+                        </div>
+                    </div>
+                    
+                    <div id="teen-group" class="card-hover bg-white rounded-2xl p-6 cursor-pointer border border-gray-200">
+                        <div class="text-center">
+                            <i class="fas fa-user-graduate text-5xl text-green-500 mb-4"></i>
+                            <h3 class="text-2xl font-bold mb-2">Teens (13-19)</h3>
+                            <p class="text-gray-600">Standard typing challenges</p>
+                        </div>
+                    </div>
+                    
+                    <div id="adult-group" class="card-hover bg-white rounded-2xl p-6 cursor-pointer border border-gray-200">
+                        <div class="text-center">
+                            <i class="fas fa-user-tie text-5xl text-purple-500 mb-4"></i>
+                            <h3 class="text-2xl font-bold mb-2">Adults (20+)</h3>
+                            <p class="text-gray-600">Advanced typing passages</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <button id="skip-age-btn" class="w-full mt-8 border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-3 px-4 rounded-lg transition duration-300">
+                    Skip for Now
+                </button>
+            </div>
+        </div>
+        
+        <!-- Typing Interface -->
+        <div id="typing-interface" class="hidden p-6 min-h-screen">
+            <div class="max-w-4xl mx-auto">
+                <header class="flex justify-between items-center py-6">
+                    <button id="back-to-menu" class="bg-white/20 hover:bg-white/30 text-white py-2 px-4 rounded-lg backdrop-blur-sm transition flex items-center">
+                        <i class="fas fa-arrow-left mr-2"></i> Back
+                    </button>
+                    <h1 id="typing-title" class="text-2xl font-bold text-white">Learn Typing</h1>
+                    <div class="w-10"></div>
+                </header>
+                
+                <div class="mt-8">
+                    <div class="bg-white/90 backdrop-blur-sm rounded-2xl p-8 mb-8">
+                        <div class="flex justify-between mb-8">
+                            <div class="text-center">
+                                <div id="wpm-display" class="text-4xl font-bold text-blue-600">0</div>
+                                <div class="text-gray-600">WPM</div>
+                            </div>
+                            <div class="text-center">
+                                <div id="accuracy-display" class="text-4xl font-bold text-green-600">100%</div>
+                                <div class="text-gray-600">Accuracy</div>
+                            </div>
+                            <div class="text-center">
+                                <div id="timer-display" class="text-4xl font-bold text-amber-600">60s</div>
+                                <div class="text-gray-600">Time Left</div>
+                            </div>
+                        </div>
+                        
+                        <div id="text-display" class="bg-white p-6 rounded-xl mb-8 min-h-[150px] text-3xl leading-relaxed font-mono border border-gray-200">
+                            <!-- Text will be inserted here by JS -->
+                        </div>
+                        
+                        <input 
+                            id="typing-input" 
+                            type="text" 
+                            placeholder="Start typing here..." 
+                            class="w-full text-xl p-6 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                            disabled
+                        >
+                        
+                        <div id="results-screen" class="hidden mt-8 text-center">
+                            <div class="text-3xl font-bold mb-6">Test Complete!</div>
+                            <div class="grid grid-cols-3 gap-6 mb-8">
+                                <div class="bg-blue-50 p-6 rounded-xl">
+                                    <div id="result-wpm" class="text-3xl font-bold text-blue-600">0</div>
+                                    <div class="text-gray-600">WPM</div>
+                                </div>
+                                <div class="bg-green-50 p-6 rounded-xl">
+                                    <div id="result-accuracy" class="text-3xl font-bold text-green-600">0%</div>
+                                    <div class="text-gray-600">Accuracy</div>
+                                </div>
+                                <div class="bg-amber-50 p-6 rounded-xl">
+                                    <div id="result-score" class="text-3xl font-bold text-amber-600">0</div>
+                                    <div class="text-gray-600">Score</div>
+                                </div>
+                            </div>
+                            
+                            <div class="space-y-4">
+                                <button id="view-leaderboard" class="w-full bg-primary hover:bg-indigo-600 text-white font-semibold py-4 px-6 rounded-xl transition duration-300">
+                                    View Leaderboard
+                                </button>
+                                <button id="next-test" class="w-full border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-4 px-6 rounded-xl transition duration-300">
+                                    Next Test Level
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="level-selector" class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                        <!-- Level buttons will be inserted here by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Leaderboard -->
+        <div id="leaderboard" class="hidden p-6 min-h-screen">
+            <div class="max-w-4xl mx-auto">
+                <header class="flex justify-between items-center py-6">
+                    <button id="back-from-leaderboard" class="bg-white/20 hover:bg-white/30 text-white py-2 px-4 rounded-lg backdrop-blur-sm transition flex items-center">
+                        <i class="fas fa-arrow-left mr-2"></i> Back
+                    </button>
+                    <h1 class="text-2xl font-bold text-white">Leaderboard</h1>
+                    <div class="w-10"></div>
+                </header>
+                
+                <div class="mt-8 bg-white/90 backdrop-blur-sm rounded-2xl p-8">
+                    <div class="flex items-center mb-8">
+                        <i class="fas fa-trophy text-3xl text-amber-500 mr-3"></i>
+                        <h2 class="text-3xl font-bold">Top Typists</h2>
+                    </div>
+                    
+                    <div id="leaderboard-entries" class="space-y-4">
+                        <!-- Leaderboard entries will be inserted here by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Settings -->
+        <div id="settings" class="hidden p-6 min-h-screen">
+            <div class="max-w-4xl mx-auto">
+                <header class="flex justify-between items-center py-6">
+                    <button id="back-from-settings" class="bg-white/20 hover:bg-white/30 text-white py-2 px-4 rounded-lg backdrop-blur-sm transition flex items-center">
+                        <i class="fas fa-arrow-left mr-2"></i> Back
+                    </button>
+                    <h1 class="text-2xl font-bold text-white">Settings</h1>
+                    <div class="w-10"></div>
+                </header>
+                
+                <div class="mt-8 bg-white/90 backdrop-blur-sm rounded-2xl p-8">
+                    <h2 class="text-2xl font-bold mb-8">Account Settings</h2>
+                    
+                    <div class="space-y-8">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Nickname</label>
+                            <div class="flex items-center">
+                                <input 
+                                    id="nickname-setting" 
+                                    type="text" 
+                                    class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                >
+                                <button class="ml-3 bg-gray-200 hover:bg-gray-300 p-3 rounded-lg">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between p-6 bg-gray-100 rounded-xl">
+                            <div>
+                                <div class="font-semibold">Child-Safe Mode</div>
+                                <div class="text-gray-600">Filter inappropriate content</div>
+                            </div>
+                            <button id="child-safe-toggle" class="bg-gray-300 hover:bg-gray-400 w-14 h-8 rounded-full relative">
+                                <span id="toggle-indicator" class="absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition"></span>
+                            </button>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Feedback</label>
+                            <textarea 
+                                id="feedback-text" 
+                                placeholder="How can we improve your experience?" 
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                rows="4"
+                            ></textarea>
+                            <button class="mt-3 bg-primary hover:bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg transition">
+                                Submit Feedback
+                            </button>
+                        </div>
+                        
+                        <div class="pt-6 border-t border-gray-200">
+                            <button id="sign-out-btn" class="w-full bg-red-500 hover:bg-red-600 text-white font-semibold py-3 px-4 rounded-lg transition">
+                                Sign Out
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // App state
+        const state = {
+            currentUser: null,
+            currentView: 'login',
+            currentLevel: 0,
+            streak: 0,
+            childSafeMode: false,
+            selectedAgeGroup: '',
+            testLevel: 0,
+            leaderboard: [
+                { score: 95, wpm: 85, accuracy: 98, ageGroup: "adult" },
+                { score: 87, wpm: 78, accuracy: 92, ageGroup: "teen" },
+                { score: 82, wpm: 72, accuracy: 90, ageGroup: "adult" },
+                { score: 78, wpm: 68, accuracy: 88, ageGroup: "teen" },
+                { score: 75, wpm: 65, accuracy: 85, ageGroup: "child" },
+            ]
+        };
+
+        // Typing levels
+        const TYPING_LEVELS = [
+            { id: 1, text: "The quick brown fox jumps over the lazy dog", difficulty: "Beginner" },
+            { id: 2, text: "Pack my box with five dozen liquor jugs", difficulty: "Beginner" },
+            { id: 3, text: "How vexingly quick daft zebras jump!", difficulty: "Intermediate" },
+            { id: 4, text: "Sphinx of black quartz, judge my vow", difficulty: "Intermediate" },
+            { id: 5, text: "Two driven jocks help fax my big quiz", difficulty: "Advanced" },
+        ];
+
+        // Typing tests by age group
+        const TYPING_TESTS = {
+            child: [
+                { id: 1, text: "The cat sat on the mat", difficulty: "Beginner", time: 30 },
+                { id: 2, text: "I like to play with my dog", difficulty: "Beginner", time: 30 },
+                { id: 3, text: "Red, blue, green, and yellow", difficulty: "Easy", time: 45 },
+                { id: 4, text: "The quick brown fox jumps", difficulty: "Easy", time: 45 },
+                { id: 5, text: "My favorite color is purple", difficulty: "Intermediate", time: 60 }
+            ],
+            teen: [
+                { id: 1, text: "The quick brown fox jumps over the lazy dog", difficulty: "Beginner", time: 45 },
+                { id: 2, text: "Pack my box with five dozen liquor jugs", difficulty: "Beginner", time: 45 },
+                { id: 3, text: "How vexingly quick daft zebras jump!", difficulty: "Intermediate", time: 60 },
+                { id: 4, text: "Sphinx of black quartz, judge my vow", difficulty: "Intermediate", time: 60 },
+                { id: 5, text: "Two driven jocks help fax my big quiz", difficulty: "Advanced", time: 75 }
+            ],
+            adult: [
+                { id: 1, text: "The five boxing wizards jump quickly", difficulty: "Beginner", time: 45 },
+                { id: 2, text: "Bright vixens jump; dozy fowl quack", difficulty: "Intermediate", time: 60 },
+                { id: 3, text: "Quick zephyrs blow, vexing daft Jim", difficulty: "Intermediate", time: 60 },
+                { id: 4, text: "Jived fox nymph grabs quick waltz", difficulty: "Advanced", time: 75 },
+                { id: 5, text: "Crazy Fredrick bought many very exquisite opal jewels", difficulty: "Expert", time: 90 }
+            ]
+        };
+
+        // DOM Elements
+        const elements = {
+            loginScreen: document.getElementById('login-screen'),
+            mainMenu: document.getElementById('main-menu'),
+            ageSelection: document.getElementById('age-selection'),
+            typingInterface: document.getElementById('typing-interface'),
+            leaderboard: document.getElementById('leaderboard'),
+            settings: document.getElementById('settings'),
+            
+            // Login elements
+            emailInput: document.getElementById('email-input'),
+            nicknameInput: document.getElementById('nickname-input'),
+            nicknameError: document.getElementById('nickname-error'),
+            signInBtn: document.getElementById('sign-in-btn'),
+            guestBtn: document.getElementById('guest-btn'),
+            
+            // Main menu elements
+            userNickname: document.getElementById('user-nickname'),
+            currentLevel: document.getElementById('current-level'),
+            streakCount: document.getElementById('streak-count'),
+            learnBtn: document.getElementById('learn-btn'),
+            testBtn: document.getElementById('test-btn'),
+            leaderboardBtn: document.getElementById('leaderboard-btn'),
+            settingsBtn: document.getElementById('settings-btn'),
+            
+            // Age selection elements
+            childGroup: document.getElementById('child-group'),
+            teenGroup: document.getElementById('teen-group'),
+            adultGroup: document.getElementById('adult-group'),
+            skipAgeBtn: document.getElementById('skip-age-btn'),
+            
+            // Typing interface elements
+            typingTitle: document.getElementById('typing-title'),
+            textDisplay: document.getElementById('text-display'),
+            typingInput: document.getElementById('typing-input'),
+            wpmDisplay: document.getElementById('wpm-display'),
+            accuracyDisplay: document.getElementById('accuracy-display'),
+            timerDisplay: document.getElementById('timer-display'),
+            resultsScreen: document.getElementById('results-screen'),
+            resultWpm: document.getElementById('result-wpm'),
+            resultAccuracy: document.getElementById('result-accuracy'),
+            resultScore: document.getElementById('result-score'),
+            viewLeaderboard: document.getElementById('view-leaderboard'),
+            nextTest: document.getElementById('next-test'),
+            levelSelector: document.getElementById('level-selector'),
+            backToMenu: document.getElementById('back-to-menu'),
+            
+            // Leaderboard elements
+            leaderboardEntries: document.getElementById('leaderboard-entries'),
+            backFromLeaderboard: document.getElementById('back-from-leaderboard'),
+            
+            // Settings elements
+            nicknameSetting: document.getElementById('nickname-setting'),
+            childSafeToggle: document.getElementById('child-safe-toggle'),
+            toggleIndicator: document.getElementById('toggle-indicator'),
+            feedbackText: document.getElementById('feedback-text'),
+            backFromSettings: document.getElementById('back-from-settings'),
+            signOutBtn: document.getElementById('sign-out-btn')
+        };
+
+        // Initialize the app
+        function initApp() {
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Load streak from localStorage
+            loadStreak();
+            
+            // Render initial streak display
+            updateStreakDisplay();
+        }
+
+        // Set up event listeners
+        function setupEventListeners() {
+            // Login events
+            elements.signInBtn.addEventListener('click', handleLogin);
+            elements.guestBtn.addEventListener('click', handleGuestLogin);
+            
+            // Main menu events
+            elements.learnBtn.addEventListener('click', () => showTypingInterface('learn'));
+            elements.testBtn.addEventListener('click', () => showView('age-selection'));
+            elements.leaderboardBtn.addEventListener('click', () => showView('leaderboard'));
+            elements.settingsBtn.addEventListener('click', () => showView('settings'));
+            
+            // Age selection events
+            elements.childGroup.addEventListener('click', () => selectAgeGroup('child'));
+            elements.teenGroup.addEventListener('click', () => selectAgeGroup('teen'));
+            elements.adultGroup.addEventListener('click', () => selectAgeGroup('adult'));
+            elements.skipAgeBtn.addEventListener('click', () => showView('main-menu'));
+            
+            // Typing interface events
+            elements.typingInput.addEventListener('input', handleTypingInput);
+            elements.viewLeaderboard.addEventListener('click', () => showView('leaderboard'));
+            elements.nextTest.addEventListener('click', nextTestLevel);
+            elements.backToMenu.addEventListener('click', () => showView('main-menu'));
+            
+            // Leaderboard events
+            elements.backFromLeaderboard.addEventListener('click', () => showView('main-menu'));
+            
+            // Settings events
+            elements.childSafeToggle.addEventListener('click', toggleChildSafeMode);
+            elements.backFromSettings.addEventListener('click', () => showView('main-menu'));
+            elements.signOutBtn.addEventListener('click', handleSignOut);
+        }
+
+        // Handle login
+        function handleLogin() {
+            const email = elements.emailInput.value;
+            const nickname = elements.nicknameInput.value;
+            
+            if (!email || !nickname) {
+                showError('Please fill in all fields');
+                return;
+            }
+            
+            if (!validateNickname(nickname)) return;
+            
+            state.currentUser = { email, nickname, isGuest: false };
+            showView('age-selection');
+        }
+
+        // Handle guest login
+        function handleGuestLogin() {
+            state.currentUser = { email: '', nickname: 'Guest', isGuest: true };
+            showView('age-selection');
+        }
+
+        // Validate nickname
+        function validateNickname(nickname) {
+            const vulgarWords = ['badword1', 'badword2', 'inappropriate'];
+            const lowerName = nickname.toLowerCase();
+            
+            for (const word of vulgarWords) {
+                if (lowerName.includes(word)) {
+                    showError('Nickname contains inappropriate words');
+                    return false;
+                }
+            }
+            
+            if (nickname.length < 3) {
+                showError('Nickname must be at least 3 characters');
+                return false;
+            }
+            
+            if (nickname.length > 20) {
+                showError('Nickname must be less than 20 characters');
+                return false;
+            }
+            
+            elements.nicknameError.classList.add('hidden');
+            return true;
+        }
+
+        // Show error message
+        function showError(message) {
+            elements.nicknameError.textContent = message;
+            elements.nicknameError.classList.remove('hidden');
+        }
+
+        // Select age group
+        function selectAgeGroup(ageGroup) {
+            state.selectedAgeGroup = ageGroup;
+            state.currentUser.ageGroup = ageGroup;
+            showTypingInterface('test');
+            startTest(0);
+        }
+
+        // Show typing interface
+        function showTypingInterface(mode) {
+            showView('typing-interface');
+            
+            if (mode === 'learn') {
+                elements.typingTitle.textContent = 'Learn Typing';
+                renderLevelSelector();
+                startLevel(state.currentLevel);
+            } else {
+                elements.typingTitle.textContent = 'Typing Test';
+                elements.levelSelector.innerHTML = '';
+            }
+        }
+
+        // Render level selector for learning mode
+        function renderLevelSelector() {
+            elements.levelSelector.innerHTML = '';
+            
+            TYPING_LEVELS.forEach((level, index) => {
+                const button = document.createElement('button');
+                button.className = `py-4 rounded-xl font-semibold transition ${
+                    index === state.currentLevel 
+                        ? 'bg-primary text-white' 
+                        : 'bg-white hover:bg-gray-100 border border-gray-200'
+                }`;
+                button.textContent = `Level ${index + 1}`;
+                button.addEventListener('click', () => startLevel(index));
+                elements.levelSelector.appendChild(button);
+            });
+        }
+
+        // Start a learning level
+        function startLevel(levelIndex) {
+            state.currentLevel = levelIndex;
+            const level = TYPING_LEVELS[levelIndex];
+            
+            renderText(level.text);
+            resetTypingState();
+            
+            elements.typingInput.disabled = false;
+            elements.typingInput.focus();
+        }
+
+        // Start a test level
+        function startTest(levelIndex) {
+            state.testLevel = levelIndex;
+            const testData = TYPING_TESTS[state.selectedAgeGroup][levelIndex];
+            
+            renderText(testData.text);
+            resetTypingState();
+            
+            // Set timer
+            elements.timerDisplay.textContent = `${testData.time}s`;
+            
+            elements.typingInput.disabled = false;
+            elements.typingInput.focus();
+        }
+
+        // Render text with styling
+        function renderText(text) {
+            elements.textDisplay.innerHTML = '';
+            
+            text.split('').forEach((char, index) => {
+                const span = document.createElement('span');
+                span.className = 'typing-char';
+                span.textContent = char;
+                span.dataset.index = index;
+                elements.textDisplay.appendChild(span);
+            });
+        }
+
+        // Reset typing state
+        function resetTypingState() {
+            elements.typingInput.value = '';
+            elements.wpmDisplay.textContent = '0';
+            elements.accuracyDisplay.textContent = '100%';
+            elements.resultsScreen.classList.add('hidden');
+            
+            // Reset character styling
+            document.querySelectorAll('.typing-char').forEach(char => {
+                char.className = 'typing-char';
+            });
+        }
+
+        // Handle typing input
+        function handleTypingInput() {
+            const inputValue = elements.typingInput.value;
+            const textChars = document.querySelectorAll('.typing-char');
+            
+            // Update character styling
+            textChars.forEach((char, index) => {
+                char.className = 'typing-char';
+                
+                if (index < inputValue.length) {
+                    if (inputValue[index] === char.textContent) {
+                        char.classList.add('correct');
+                    } else {
+                        char.classList.add('incorrect');
+                    }
+                } else if (index === inputValue.length) {
+                    char.classList.add('current');
+                }
+            });
+            
+            // Calculate accuracy
+            let correct = 0;
+            for (let i = 0; i < inputValue.length; i++) {
+                if (i < textChars.length && inputValue[i] === textChars[i].textContent) {
+                    correct++;
+                }
+            }
+            
+            const accuracy = inputValue.length > 0 ? Math.round((correct / inputValue.length) * 100) : 100;
+            elements.accuracyDisplay.textContent = `${accuracy}%`;
+            
+            // Check if completed
+            if (inputValue.length === textChars.length) {
+                completeTyping();
+            }
+        }
+
+        // Complete typing session
+        function completeTyping() {
+            elements.typingInput.disabled = true;
+            elements.resultsScreen.classList.remove('hidden');
+            
+            // Calculate results
+            const wpm = Math.floor(Math.random() * 50) + 30; // Mock WPM
+            const accuracy = parseInt(elements.accuracyDisplay.textContent);
+            const score = Math.round((wpm * accuracy) / 100);
+            
+            elements.resultWpm.textContent = wpm;
+            elements.resultAccuracy.textContent = `${accuracy}%`;
+            elements.resultScore.textContent = score;
+            
+            // Update streak
+            updateStreak();
+        }
+
+        // Update streak
+        function updateStreak() {
+            const today = new Date().toDateString();
+            const lastActive = localStorage.getItem('lastActive');
+            
+            if (!lastActive || lastActive !== today) {
+                state.streak++;
+                localStorage.setItem('streak', state.streak.toString());
+                localStorage.setItem('lastActive', today);
+                updateStreakDisplay();
+            }
+        }
+
+        // Load streak from localStorage
+        function loadStreak() {
+            const savedStreak = localStorage.getItem('streak');
+            if (savedStreak) {
+                state.streak = parseInt(savedStreak);
+            }
+        }
+
+        // Update streak display
+        function updateStreakDisplay() {
+            elements.streakCount.textContent = state.streak;
+        }
+
+        // Next test level
+        function nextTestLevel() {
+            if (state.testLevel < TYPING_TESTS[state.selectedAgeGroup].length - 1) {
+                startTest(state.testLevel + 1);
+            } else {
+                showView('main-menu');
+            }
+        }
+
+        // Toggle child-safe mode
+        function toggleChildSafeMode() {
+            state.childSafeMode = !state.childSafeMode;
+            elements.toggleIndicator.style.transform = state.childSafeMode 
+                ? 'translateX(24px)' 
+                : 'translateX(0)';
+            elements.childSafeToggle.className = state.childSafeMode 
+                ? 'bg-primary hover:bg-indigo-600 w-14 h-8 rounded-full relative' 
+                : 'bg-gray-300 hover:bg-gray-400 w-14 h-8 rounded-full relative';
+        }
+
+        // Handle sign out
+        function handleSignOut() {
+            state.currentUser = null;
+            state.selectedAgeGroup = '';
+            showView('login');
+        }
+
+        // Show a specific view
+        function showView(viewName) {
+            // Hide all views
+            elements.loginScreen.classList.add('hidden');
+            elements.mainMenu.classList.add('hidden');
+            elements.ageSelection.classList.add('hidden');
+            elements.typingInterface.classList.add('hidden');
+            elements.leaderboard.classList.add('hidden');
+            elements.settings.classList.add('hidden');
+            
+            // Show requested view
+            switch(viewName) {
+                case 'login':
+                    elements.loginScreen.classList.remove('hidden');
+                    break;
+                case 'main-menu':
+                    updateMainMenu();
+                    elements.mainMenu.classList.remove('hidden');
+                    break;
+                case 'age-selection':
+                    elements.ageSelection.classList.remove('hidden');
+                    break;
+                case 'typing-interface':
+                    elements.typingInterface.classList.remove('hidden');
+                    break;
+                case 'leaderboard':
+                    renderLeaderboard();
+                    elements.leaderboard.classList.remove('hidden');
+                    break;
+                case 'settings':
+                    elements.settings.classList.remove('hidden');
+                    break;
+            }
+            
+            state.currentView = viewName;
+        }
+
+        // Update main menu with user info
+        function updateMainMenu() {
+            if (state.currentUser) {
+                elements.userNickname.textContent = state.currentUser.nickname;
+                elements.currentLevel.textContent = state.currentLevel + 1;
+                updateStreakDisplay();
+            }
+        }
+
+        // Render leaderboard
+        function renderLeaderboard() {
+            elements.leaderboardEntries.innerHTML = '';
+            
+            state.leaderboard.forEach((entry, index) => {
+                const entryElement = document.createElement('div');
+                entryElement.className = 'flex items-center justify-between p-5 border border-gray-200 rounded-xl bg-white hover:bg-gray-50 transition';
+                
+                let ageGroupName = '';
+                switch(entry.ageGroup) {
+                    case 'child': ageGroupName = 'Kids (6-12)'; break;
+                    case 'teen': ageGroupName = 'Teens (13-19)'; break;
+                    case 'adult': ageGroupName = 'Adults (20+)'; break;
+                }
+                
+                entryElement.innerHTML = `
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 flex items-center justify-center rounded-full bg-amber-500 text-white font-bold mr-4">
+                            ${index + 1}
+                        </div>
+                        <div>
+                            <div class="font-semibold">Anonymous User</div>
+                            <div class="text-gray-600 text-sm">
+                                ${entry.wpm} WPM • ${entry.accuracy}% Accuracy • ${ageGroupName}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-2xl font-bold text-amber-600">${entry.score}</div>
+                `;
+                
+                elements.leaderboardEntries.appendChild(entryElement);
+            });
+        }
+
+        // Initialize the app when the page loads
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
